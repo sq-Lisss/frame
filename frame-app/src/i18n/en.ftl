@@ -831,6 +831,7 @@ update-dialog-checking-manifest = Frame is checking the latest signed release ma
 update-dialog-no-newer = No newer signed release is available.
 release-notes = Release notes
 release-no-notes = No release notes were published for this version.
+native-settings = Settings…
 native-quit = Quit
 
 # Desktop notification

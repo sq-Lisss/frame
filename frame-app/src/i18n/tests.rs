@@ -112,7 +112,7 @@ fn system_language_respects_priority_regions_and_manual_overrides() {
     let english = Language::System.resolve(|| Locale::preferred(["fr-FR"]));
     assert_eq!(english.text(Message::NativeQuit), "Quit");
     if cfg!(feature = "localization-preview") {
-        assert_eq!(russian.text(Message::Settings), "Настройки");
+        assert_eq!(russian.text(Message::NativeSettings), "Настройки…");
         assert_eq!(russian.text(Message::NativeQuit), "Завершить Frame");
     }
 }

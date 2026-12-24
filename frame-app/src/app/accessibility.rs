@@ -150,6 +150,14 @@ impl FrameRoot {
         true
     }
 
+    #[cfg(test)]
+    pub(in crate::app) fn registered_control_is_focused(&self, id: &str, window: &Window) -> bool {
+        self.focus_registry
+            .handles
+            .get(&FrameFocusKey::Control(id.into()))
+            .is_some_and(|entry| entry.handle.is_focused(window))
+    }
+
     pub(in crate::app) fn register_shell_focus(
         &mut self,
         window: &mut Window,
@@ -180,7 +188,7 @@ impl FrameRoot {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.focus_registered_control("titlebar-settings", window, cx)
+        self.focus_registered_control(APP_ROOT_FOCUS_ID, window, cx)
     }
 
     pub(in crate::app) fn restore_focus_after_update_dialog_close(
@@ -193,7 +201,12 @@ impl FrameRoot {
         {
             return true;
         }
-        self.restore_focus_after_settings_close(window, cx)
+        let control = if self.file_queue.files().is_empty() {
+            "welcome-open-file"
+        } else {
+            "titlebar-settings"
+        };
+        self.focus_registered_control(control, window, cx)
     }
 }
 

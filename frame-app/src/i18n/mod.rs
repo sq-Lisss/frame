@@ -70,6 +70,7 @@ pub enum Message {
     UpdateDialogNoNewer,
     ReleaseNotes,
     ReleaseNoNotes,
+    NativeSettings,
     NativeQuit,
 
     StatsTitle,
@@ -1011,6 +1012,7 @@ impl Message {
             Self::UpdateDialogNoNewer => "update-dialog-no-newer",
             Self::ReleaseNotes => "release-notes",
             Self::ReleaseNoNotes => "release-no-notes",
+            Self::NativeSettings => "native-settings",
             Self::NativeQuit => "native-quit",
             Self::StatsTitle => "stats-title",
             Self::StatsClose => "stats-close",

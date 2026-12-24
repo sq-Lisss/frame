@@ -74,13 +74,14 @@ fn settings_drawer_floats_inside_the_viewport_with_the_card_surface() {
                 cx.simulate_click(close.center(), Modifiers::default());
                 draw(cx);
                 assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+                assert_registered_focus(&root, cx, "app-root");
             }
         }
     }
 }
 
 #[test]
-fn settings_drawer_exposed_margins_dismiss_and_restore_the_settings_trigger() {
+fn settings_drawer_exposed_margins_dismiss_and_restore_neutral_focus() {
     let mut app = TestAppContext::single();
     let (root, cx) = test_window(
         &mut app,
@@ -92,9 +93,10 @@ fn settings_drawer_exposed_margins_dismiss_and_restore_the_settings_trigger() {
     draw(cx);
     click(cx, "titlebar-settings");
     press(cx, "escape");
-    let trigger = focus(cx);
+    assert_registered_focus(&root, cx, "app-root");
     for edge in ["top", "right", "bottom"] {
-        press(cx, "enter");
+        click(cx, "titlebar-settings");
+        assert_registered_focus(&root, cx, "app-settings-panel");
         assert!(root.read_with(cx, |root, _| root.settings_ui.is_open));
         let panel = cx.debug_bounds("app-settings-panel").unwrap();
         let position = match edge {
@@ -106,11 +108,7 @@ fn settings_drawer_exposed_margins_dismiss_and_restore_the_settings_trigger() {
         cx.simulate_click(position, Modifiers::default());
         draw(cx);
         assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
-        assert_eq!(
-            focus(cx),
-            trigger,
-            "focus must return after clicking {edge}"
-        );
+        assert_registered_focus(&root, cx, "app-root");
     }
 }
 
@@ -125,8 +123,9 @@ fn settings_drawer_escape_closes_the_nested_select_before_the_drawer() {
     cx.update(|window, _| window.set_a11y_forced(true));
     click(cx, "titlebar-settings");
     press(cx, "escape");
-    let trigger = focus(cx);
-    press(cx, "enter");
+    assert_registered_focus(&root, cx, "app-root");
+    click(cx, "titlebar-settings");
+    assert_registered_focus(&root, cx, "app-settings-panel");
     click(cx, "app-settings-theme");
     assert!(root.read_with(cx, |root, _| root.settings_ui.theme_popover.is_open()));
     press(cx, "escape");
@@ -135,7 +134,7 @@ fn settings_drawer_escape_closes_the_nested_select_before_the_drawer() {
     assert_eq!(keyboard_tests::focused_node(cx)["aria"]["label"], "Theme");
     press(cx, "escape");
     assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
-    assert_eq!(focus(cx), trigger);
+    assert_registered_focus(&root, cx, "app-root");
 }
 
 #[cfg(feature = "localization-preview")]
@@ -196,4 +195,72 @@ fn settings_drawer_hides_language_without_preview() {
         ScalePreset::Percent100,
     );
     assert!(cx.debug_bounds("app-settings-language").is_none());
+}
+
+#[test]
+fn settings_shortcut_toggles_drawer_and_restores_focus() {
+    for fixture in [VisualFixture::WorkspaceEmpty, VisualFixture::SettingsVideo] {
+        let mut app = TestAppContext::single();
+        let (root, cx) = test_window(&mut app, fixture, ScalePreset::Percent100);
+        cx.update(|window, _| window.set_a11y_forced(true));
+        press(cx, "secondary-,");
+        assert!(root.read_with(cx, |root, _| root.settings_ui.is_open));
+        assert_registered_focus(&root, cx, "app-settings-panel");
+        click(cx, "app-settings-theme");
+        assert!(root.read_with(cx, |root, _| root.settings_ui.theme_popover.is_open()));
+        press(cx, "secondary-,");
+        assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+        assert_registered_focus(&root, cx, "app-root");
+        press(cx, "enter");
+        assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+        press(cx, "secondary-,");
+        assert!(root.read_with(cx, |root, _| root.settings_ui.is_open));
+    }
+}
+
+#[test]
+fn settings_shortcut_does_not_open_behind_update_dialog() {
+    let mut app = TestAppContext::single();
+    let (root, cx) = test_window(
+        &mut app,
+        VisualFixture::UpdateAvailable,
+        ScalePreset::Percent100,
+    );
+    press(cx, "secondary-,");
+    assert!(root.read_with(cx, |root, _| root.update_ui.dialog_open));
+    assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+}
+
+#[cfg(feature = "localization-preview")]
+#[test]
+fn settings_shortcut_opens_localized_drawer_and_restores_focus() {
+    use crate::appearance::{Language, Locale};
+    let mut app = TestAppContext::single();
+    let (root, cx) = test_window(
+        &mut app,
+        VisualFixture::WorkspaceEmpty,
+        ScalePreset::Percent100,
+    );
+    cx.update(|window, _| window.set_a11y_forced(true));
+    root.update(cx, |root, _| {
+        root.appearance.language = Language::Fixed(Locale::Russian);
+    });
+    press(cx, "secondary-,");
+    assert_registered_focus(&root, cx, "app-settings-panel");
+    press(cx, "tab");
+    assert_eq!(
+        keyboard_tests::focused_node(cx)["aria"]["label"],
+        "Закрыть настройки"
+    );
+    click(cx, "app-settings-theme");
+    press(cx, "escape");
+    assert_eq!(keyboard_tests::focused_node(cx)["aria"]["label"], "Тема");
+    click(cx, "app-settings-max-concurrency-value");
+    assert_eq!(
+        keyboard_tests::focused_node(cx)["aria"]["label"],
+        "Максимум одновременных преобразований"
+    );
+    press(cx, "secondary-,");
+    assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+    assert_registered_focus(&root, cx, "app-root");
 }

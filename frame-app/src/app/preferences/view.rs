@@ -97,6 +97,7 @@ pub(in crate::app) fn app_settings_drawer(
     let backdrop_progress =
         surface_motion("app-settings-backdrop-motion", props.is_open, window, cx);
     let right_inset = settings_drawer_right_inset(progress);
+    let panel_focus = props.panel_focus.clone();
     let first_focus = props.close_focus.clone();
     let last_focus = props.last_focus.clone();
     #[cfg(feature = "localization-preview")]
@@ -138,7 +139,22 @@ pub(in crate::app) fn app_settings_drawer(
                         cx.notify();
                     }
                     "tab" => {
-                        handle_modal_tab_navigation(event, &first_focus, &last_focus, window, cx);
+                        if panel_focus.is_focused(window) {
+                            if event.keystroke.modifiers.shift {
+                                last_focus.focus(window, cx);
+                            } else {
+                                first_focus.focus(window, cx);
+                            }
+                            cx.stop_propagation();
+                        } else {
+                            handle_modal_tab_navigation(
+                                event,
+                                &first_focus,
+                                &last_focus,
+                                window,
+                                cx,
+                            );
+                        }
                     }
                     _ => {}
                 }

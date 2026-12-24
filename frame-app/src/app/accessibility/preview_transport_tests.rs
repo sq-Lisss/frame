@@ -809,7 +809,7 @@ fn preview_trim_escape_cancels_draft_and_outside_click_commits_without_stealing_
     assert!(cx.debug_bounds("preview-trim-panel").is_none());
     assert_eq!(
         keyboard_tests::focused_node(cx)["aria"]["label"],
-        "Close settings"
+        "Settings"
     );
     root.read_with(cx, |root, _| {
         assert!((root.preview_ui.playback.end_value() - 60.0).abs() < f64::EPSILON);

@@ -840,6 +840,7 @@ update-dialog-checking-manifest = Frame проверяет подписанны�
 update-dialog-no-newer = Нет доступных подписанных обновлений.
 release-notes = Что нового
 release-no-notes = Описание этой версии не опубликовано.
+native-settings = Настройки…
 native-quit = Завершить Frame
 
 # Desktop notification

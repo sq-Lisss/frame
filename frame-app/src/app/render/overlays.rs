@@ -127,7 +127,7 @@ impl FrameRoot {
                 && self.active_appearance_popover().is_none()
                 && !panel_focus.contains_focused(window, cx)
             {
-                close_focus.focus(window, cx);
+                panel_focus.focus(window, cx);
             }
             let locale = self.appearance.language.locale();
             let error_text = |error: &Option<crate::i18n::Message>| {

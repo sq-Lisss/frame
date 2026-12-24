@@ -76,6 +76,13 @@ fn focus(cx: &mut VisualTestContext) -> FocusHandle {
     cx.update(|window, cx| window.focused(cx).expect("focus must stay in the window"))
 }
 
+fn assert_registered_focus(root: &Entity<FrameRoot>, cx: &mut VisualTestContext, id: &str) {
+    assert!(
+        cx.update(|window, cx| root.read(cx).registered_control_is_focused(id, window)),
+        "expected neutral focus at {id}"
+    );
+}
+
 #[path = "accessibility/keyboard_tests.rs"]
 mod keyboard_tests;
 

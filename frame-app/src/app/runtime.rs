@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+use crate::app::CloseWindow;
 use crate::app::input::constants::{FRAME_TEXT_INPUT_CONTEXT, FRAME_TIMECODE_INPUT_CONTEXT};
 use crate::app::layout::{WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH};
 use crate::app::root::FrameRoot;
@@ -5,7 +7,7 @@ use crate::app::{
     DecreaseUiScale, IncreaseUiScale, Quit, ResetUiScale, TextInputBackspace, TextInputCancel,
     TextInputCommit, TextInputCopy, TextInputCut, TextInputDelete, TextInputEnd, TextInputHome,
     TextInputLeft, TextInputPaste, TextInputRight, TextInputSelectAll, TextInputSelectLeft,
-    TextInputSelectRight,
+    TextInputSelectRight, ToggleAppSettings,
 };
 use crate::app_info::{FRAME_APP_ID, FRAME_APP_NAME};
 use crate::i18n::{Locale, Message};
@@ -42,6 +44,7 @@ fn init_app_inner(cx: &mut App, name: impl Into<SharedString>, activate: bool) {
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.bind_keys([
         KeyBinding::new("cmd-q", Quit, None),
+        KeyBinding::new("secondary-,", ToggleAppSettings, None),
         KeyBinding::new(
             "backspace",
             TextInputBackspace,
@@ -80,6 +83,8 @@ fn init_app_inner(cx: &mut App, name: impl Into<SharedString>, activate: bool) {
         KeyBinding::new("secondary--", DecreaseUiScale, None),
         KeyBinding::new("secondary-0", ResetUiScale, None),
     ]);
+    #[cfg(target_os = "macos")]
+    cx.bind_keys([KeyBinding::new("cmd-w", CloseWindow, None)]);
     #[cfg(not(target_os = "macos"))]
     cx.bind_keys([
         KeyBinding::new("ctrl-a", TextInputSelectAll, Some(FRAME_TEXT_INPUT_CONTEXT)),
@@ -113,7 +118,13 @@ impl gpui::Global for NativeMenuState {}
 fn set_native_menus(cx: &App, name: SharedString, locale: Locale) {
     cx.set_menus(vec![Menu {
         name,
-        items: vec![MenuItem::action(locale.text(Message::NativeQuit), Quit)],
+        items: vec![
+            MenuItem::action(locale.text(Message::NativeSettings), ToggleAppSettings),
+            #[cfg(target_os = "macos")]
+            MenuItem::action(locale.text(Message::ChromeClose), CloseWindow),
+            MenuItem::separator(),
+            MenuItem::action(locale.text(Message::NativeQuit), Quit),
+        ],
         disabled: false,
     }]);
 }

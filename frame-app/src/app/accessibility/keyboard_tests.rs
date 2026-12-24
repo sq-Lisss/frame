@@ -291,22 +291,54 @@ fn every_view_has_named_visible_tab_stops_and_reversible_traversal() {
 }
 
 #[test]
-fn settings_escape_returns_to_its_trigger_and_preserves_tab_order() {
+fn settings_escape_returns_to_neutral_focus_and_preserves_tab_order() {
     for fixture in [VisualFixture::SettingsVideo, VisualFixture::WorkspaceEmpty] {
         let mut app = TestAppContext::single();
-        let (_, cx) = test_window(&mut app, fixture, ScalePreset::Percent100);
+        let (root, cx) = test_window(&mut app, fixture, ScalePreset::Percent100);
+        cx.update(|window, _| window.set_a11y_forced(true));
         click(cx, "titlebar-settings");
+        assert_registered_focus(&root, cx, "app-settings-panel");
+        press(cx, "enter");
+        assert!(root.read_with(cx, |root, _| root.settings_ui.is_open));
+        press(cx, "tab");
+        assert_eq!(focused_node(cx)["aria"]["label"], "Close settings");
+        let first = focus(cx);
+        press(cx, "shift-tab");
+        assert_eq!(focused_node(cx)["aria"]["label"], "Check now");
+        press(cx, "tab");
+        assert_eq!(focus(cx), first);
         press(cx, "escape");
-        let trigger = focus(cx);
+        assert_registered_focus(&root, cx, "app-root");
+        press(cx, "enter");
+        assert!(!root.read_with(cx, |root, _| root.settings_ui.is_open));
+        press(cx, "tab");
+        let first = focus(cx);
         press(cx, "tab");
         press(cx, "shift-tab");
-        assert_eq!(focus(cx), trigger);
+        assert_eq!(focus(cx), first);
+        tab_to_label(cx, "Settings");
         press(cx, "enter");
-        assert!(
-            cx.debug_bounds("app-settings-close").is_some(),
-            "Enter must reopen settings"
-        );
+        assert_registered_focus(&root, cx, "app-settings-panel");
+        press(cx, "shift-tab");
+        assert_eq!(focused_node(cx)["aria"]["label"], "Check now");
     }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn command_w_closes_only_the_active_frame_window() {
+    let mut app = TestAppContext::single();
+    let other = app
+        .add_empty_window()
+        .update(|window, _| window.window_handle());
+    let (_, cx) = test_window(
+        &mut app,
+        VisualFixture::WorkspaceEmpty,
+        ScalePreset::Percent100,
+    );
+    assert_eq!(cx.update(|_, cx| cx.windows().len()), 2);
+    cx.simulate_keystrokes("cmd-w");
+    assert_eq!(app.update(|cx| cx.windows()), vec![other]);
 }
 
 #[test]

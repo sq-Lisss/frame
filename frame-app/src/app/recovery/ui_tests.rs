@@ -240,7 +240,7 @@ fn assert_recovery_keeps_focus_over_pending_modal(update: bool) {
         if update {
             "Close update dialog"
         } else {
-            "Close settings"
+            "Settings"
         }
     );
 }

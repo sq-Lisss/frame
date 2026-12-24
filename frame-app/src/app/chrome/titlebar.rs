@@ -348,9 +348,10 @@ pub(in crate::app) fn titlebar_settings_button(
     .track_focus(&focus);
     FrameTooltip::new("titlebar-settings", locale.text(Message::Settings))
         .for_control(button, Some(&focus), true, palette, window, cx)
-        .on_click(cx.listener(|root, _: &ClickEvent, _window, cx| {
+        .on_click(cx.listener(|root, _: &ClickEvent, window, cx| {
             if root.settings_ui.is_open {
                 root.close_app_settings();
+                root.restore_focus_after_settings_close(window, cx);
             } else {
                 root.open_app_settings();
             }
